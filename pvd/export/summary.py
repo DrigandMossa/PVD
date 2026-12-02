@@ -14,7 +14,12 @@ def to_summary(d: Design) -> str:
                   % (d.gate.allele, d.gate.tier, (" [%s]" % d.gate.bin_id) if d.gate.bin_id else ""), ""]
     lines += ["%-10s %-14s %7s  %s" % ("id", "position", "bp", "element")]
     for f in d.features:
-        note = "  (your sequence)" if f.custom or (f.seq and "N" not in f.seq and f.id == "goi") else ""
+        # Only an explicit --override earns this note. Inferring it from "the sequence has
+        # no N" labelled the reference allele as the user's own, printing
+        # "LAMP2A (reference allele)  (your sequence)" - which contradicts itself, and in a
+        # report whose whole job is recording which allele was delivered. The feature name
+        # already carries the provenance exactly, so there is nothing to infer.
+        note = "  (your sequence)" if f.custom else ""
         lines.append("%-10s %-14s %7d  %s%s" % (f.id, "%d..%d" % (f.start, f.end), f.length, f.name, note))
     lines += ["", "Design checks"] + ["  [%s] %s" % (lv, tx) for lv, tx in d.messages]
     if d.basis:

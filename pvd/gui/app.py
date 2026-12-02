@@ -11,8 +11,8 @@ from ..model import Config
 from ..parts.elements import CAPSIDS, DETARGET, PROMOTERS
 from ..parts.payloads import PAYLOADS
 from ..parts.programs import PROGRAMS
-from ..patient.parse import read_arg, read_bins, read_classifications
 from ..version import __version__
+from .state import build_config
 
 
 class App:
@@ -136,18 +136,18 @@ class App:
         self.note.configure(text="\n".join(bits) + "\n" + p["note"])
 
     # ---- actions ------------------------------------------------------
+    def _values(self) -> dict:
+        """Collect the widgets into plain values. No logic here on purpose."""
+        return {"program": self.program.get(), "payload": self.payload.get(),
+                "capsid": self.capsid.get(), "promoter": self.promoter.get(),
+                "detarget": self.detarget.get(), "riboswitch": self.ribo.get(),
+                "sc": self.sc.get(), "route": self.route.get(), "sex": self.sex.get(),
+                "patient": self.patient.get(), "reference": self.reference.get(),
+                "target": self.target.get(), "target_ref": self.target_ref.get(),
+                "classify": self.classify.get(), "bins": self.bins.get()}
+
     def _config(self) -> Config:
-        d = self.detarget.get()
-        return Config(program=self.program.get(), payload=self.payload.get(),
-                      capsid=self.capsid.get(), promoter=self.promoter.get(),
-                      detarget=[] if d == "none" else [d], riboswitch=self.ribo.get(),
-                      sc=self.sc.get(), route=self.route.get(), sex=self.sex.get(),
-                      patient_seq=read_arg(self.patient.get()),
-                      reference_seq=read_arg(self.reference.get()),
-                      target_seq=read_arg(self.target.get()),
-                      target_reference=read_arg(self.target_ref.get()),
-                      classifications=read_classifications(self.classify.get()),
-                      bins=read_bins(self.bins.get()))
+        return build_config(self._values())
 
     def _write(self, text: str) -> None:
         self.log.delete("1.0", "end")
