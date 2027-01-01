@@ -72,7 +72,7 @@ cassette.
 
 ### In this repository
 
-**[`pvd.pyz`](pvd.pyz)** — 39 kB, runs on any OS and architecture with Python 3.8+ already
+**[`pvd.pyz`](pvd.pyz)** — 57 kB, runs on any OS and architecture with Python 3.8+ already
 installed. pvd is stdlib-only, so it needs nothing else.
 
 ```bash
@@ -256,6 +256,26 @@ bespoke-ASO precedent does not transfer. So pvd reports a tier rather than assum
 
 ---
 
+## VCF input and healthy-versus-affected comparison
+
+```bash
+python -m pvd --vcf patient.vcf.gz --normal-sample BLOOD --affected-sample BRAIN
+python -m pvd --vcf affected.vcf --normal-vcf healthy.vcf
+```
+
+A VCF (plain or gzip) can hold both samples of one patient, or an affected-sample VCF can be paired with
+`--normal-vcf`. Gene and protein change come from SnpEff `ANN`, VEP `CSQ`, ANNOVAR `refGene` fields or `GENEINFO`,
+so annotate the file first. The report lists, for SNCA and every payload gene pvd knows, each variant as
+**only in the affected sample**, **inherited**, or **inherited with heterozygosity lost**; it also lists other
+protein-changing variants that appear only in the affected sample. A healthy sample with too little depth
+(`--min-depth`, default 10) claims nothing. With one sample nothing is called acquired.
+
+A VCF lists differences but does not supply a coding sequence, so this comparison does not change a design and
+does not bypass the gate. Where the VCF carries ClinVar significance, a `<sample>_classify.tsv` is written that
+`--classify` can read. It is taken from the file, not judged by pvd, it lists only translatable values
+(conflicting or missing ones stay unclassified), and its positions are those of the annotator's transcript, so
+check them against the payload isoform first. LAMP2 is X-linked: the gate's sex rule still applies.
+
 ## Options
 
 | Option | Default | Notes |
@@ -266,6 +286,7 @@ bespoke-ASO precedent does not transfer. So pvd reports a tier rather than assum
 | `--patient` / `--reference` | — | payload-gene CDS, file or sequence |
 | `--target` / `--target-reference` | — | patient / reference `SNCA`, for epitope checks |
 | `--classify` / `--bins` | — | side files above |
+| `--vcf` / `--normal-vcf` / `--normal-sample` / `--affected-sample` / `--vcf-filtered` / `--min-depth` | — / — / — / — / off / 10 | compare a VCF, see above |
 | `--sex` | `unknown` | `male` forces reference for X-linked genes with a variant |
 | `--route` | `in-vivo` | or `autologous` |
 | `--shared-end N` | library value | override the shared/isoform boundary in the region map |
